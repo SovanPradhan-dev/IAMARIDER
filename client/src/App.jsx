@@ -48,7 +48,18 @@ export default function App() {
   useEffect(() => {
     if (authInitializationStarted.current) return;
     authInitializationStarted.current = true;
-    refresh().catch(() => authStore.clear());
+    refresh().catch(() => {
+      // Restore the session from the refresh cookie on first load. If there is
+      // no refresh session yet (for example a first-time visitor on /login),
+      // the refresh fails and we clear the store so the login page is shown.
+      //
+      // Do NOT clear the store when a session has already been established — a
+      // pending initialization refresh must not log out a user who just signed
+      // in with an existing account while the refresh was still in flight.
+      if (!authStore.getState().isAuthenticated) {
+        authStore.clear();
+      }
+    });
   }, [refresh]);
 
   return (

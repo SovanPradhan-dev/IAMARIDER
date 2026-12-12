@@ -50,3 +50,4 @@ coverage/
 
 # Misc
 .turbo/
+client/src/App.initRefresh.test.jsx

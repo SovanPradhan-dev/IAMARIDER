@@ -25,6 +25,14 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config;
     if (error.response?.status === 401 && !original._retry) {
+      // Only attempt a token refresh when the original request carried an
+      // access token (Authorization header). Login/register requests have no
+      // bearer token, so a 401 there means invalid credentials — not an expired
+      // access token. Retrying refresh on them masks the real error with
+      // "Refresh token required", which is misleading on the login page.
+      if (!original.headers?.Authorization) {
+        return Promise.reject(error);
+      }
       original._retry = true;
       try {
         const { data } = await axios.post(`${API_URL}/auth/refresh`, {}, { withCredentials: true });
