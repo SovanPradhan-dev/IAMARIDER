@@ -95,3 +95,19 @@ export const computeTripRoute = async (tripId) => {
   const { data } = await api.post(`/trips/${tripId}/route`);
   return data;
 };
+
+/**
+ * Same-destination riders API helper
+ */
+export const getSameDestinationRiders = async (limit = 20) => {
+  const { data } = await api.get(`/users/same-destination-riders`, { params: { limit } });
+  return data;
+};
+
+/**
+ * Place search API helper (OpenStreetMap Nominatim)
+ */
+export const searchPlaces = async (query, limit = 10) => {
+  const { data } = await api.get('/places/search', { params: { q: query, limit } });
+  return data;
+};

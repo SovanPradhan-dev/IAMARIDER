@@ -18,6 +18,13 @@ const notificationPreferencesSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const visibilityPreferencesSchema = new mongoose.Schema(
+  {
+    shareWithSameDestinationRiders: { type: Boolean, default: true },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 100 },
@@ -27,6 +34,10 @@ const userSchema = new mongoose.Schema(
     emergencyContact: { type: emergencyContactSchema, default: undefined },
     notificationPreferences: {
       type: notificationPreferencesSchema,
+      default: () => ({}),
+    },
+    visibilityPreferences: {
+      type: visibilityPreferencesSchema,
       default: () => ({}),
     },
   },

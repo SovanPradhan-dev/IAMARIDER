@@ -11,6 +11,8 @@ import userRoutes from './routes/users.js';
 import tripRoutes from './routes/trips.js';
 import invitationRoutes from './routes/invitations.js';
 import analyticsRoutes from './routes/analytics.js';
+import sameDestinationRoutes from './routes/sameDestination.js';
+import placeRoutes from './routes/places.js';
 import messageRoutes from './routes/messages.js';
 import checkpointRoutes from './routes/checkpoints.js';
 import emergencyRoutes from './routes/emergencies.js';
@@ -55,6 +57,8 @@ export const createApp = () => {
   app.use('/api/v1/trips', tripRoutes);
   app.use('/api/v1/trips', invitationRoutes);
   app.use('/api/v1/trips', analyticsRoutes);
+  app.use('/api/v1', sameDestinationRoutes);
+  app.use('/api/v1', placeRoutes);
   app.use('/api/v1/trips', messageRoutes);
   app.use('/api/v1/trips', checkpointRoutes);
   app.use('/api/v1/trips', emergencyRoutes);

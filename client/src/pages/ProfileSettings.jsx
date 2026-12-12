@@ -14,6 +14,9 @@ const schema = z.object({
     checkpointArrivals: z.boolean(),
     safetyAlerts: z.boolean(),
   }),
+  visibilityPreferences: z.object({
+    shareWithSameDestinationRiders: z.boolean(),
+  }).optional(),
   emergencyName: z.string().max(100).optional(),
   emergencyPhone: z.string().max(30).optional(),
   emergencyRelationship: z.string().max(50).optional(),
@@ -54,6 +57,9 @@ export default function ProfileSettings() {
         checkpointArrivals: user?.notificationPreferences?.checkpointArrivals ?? true,
         safetyAlerts: user?.notificationPreferences?.safetyAlerts ?? true,
       },
+      visibilityPreferences: {
+        shareWithSameDestinationRiders: user?.visibilityPreferences?.shareWithSameDestinationRiders ?? true,
+      },
     },
   });
   const {
@@ -76,6 +82,9 @@ export default function ProfileSettings() {
           checkpointArrivals: user.notificationPreferences?.checkpointArrivals ?? true,
           safetyAlerts: user.notificationPreferences?.safetyAlerts ?? true,
         },
+        visibilityPreferences: {
+          shareWithSameDestinationRiders: user.visibilityPreferences?.shareWithSameDestinationRiders ?? true,
+        },
       });
     }
   }, [user, reset]);
@@ -88,6 +97,7 @@ export default function ProfileSettings() {
         name: data.name,
         avatarUrl: data.avatarUrl || undefined,
         notificationPreferences: data.notificationPreferences,
+        visibilityPreferences: data.visibilityPreferences,
         emergencyContact: data.emergencyName || data.emergencyPhone || data.emergencyRelationship
           ? {
             name: data.emergencyName || 'Emergency contact',
@@ -215,6 +225,17 @@ export default function ProfileSettings() {
                   <span>{label}</span>
                 </label>
               ))}
+            </fieldset>
+            <fieldset className="space-y-3 border-t border-slate-200 pt-4">
+              <legend className="text-sm font-semibold text-slate-700">Location visibility</legend>
+              <label className="flex items-start gap-3 text-sm text-slate-600">
+                <input type="checkbox" {...register('visibilityPreferences.shareWithSameDestinationRiders')} className="mt-0.5 h-4 w-4 rounded border-slate-300 text-forest-700 focus:ring-forest-500" />
+                <span>
+                  <span className="font-medium">Show me to riders going to the same destination</span>
+                  <br />
+                  <span className="text-xs text-slate-500">When on, riders heading to a nearby destination can see your live location on the map.</span>
+                </span>
+              </label>
             </fieldset>
             <div className="flex gap-3">
               <button type="submit" disabled={saving} className="btn-primary">

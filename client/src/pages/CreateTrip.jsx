@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CalendarDays, CircleDot, Compass, LockKeyhole, MapPin, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, CircleDot, Compass, LockKeyhole, MapPin, Search } from 'lucide-react';
 import { api } from '../lib/api';
 import { toast } from '../components/common/Toast.jsx';
 import TripLocationPicker from '../components/map/TripLocationPicker.jsx';
@@ -32,37 +32,79 @@ const initialValues = {
   privacy: 'private',
 };
 
-const LocationFields = ({ label, latitude, longitude, register, errors, color }) => (
-  <div className="rounded-2xl border border-slate-200 bg-white p-4">
-    <div className="mb-3 flex items-center gap-2">
-      <span className={`grid h-8 w-8 place-items-center rounded-xl ${color}`}>
-        <MapPin size={16} />
-      </span>
-      <span className="text-sm font-bold text-slate-900">{label}</span>
-    </div>
-    <div className="grid grid-cols-2 gap-3">
-      <label className="text-[11px] font-semibold text-slate-500">
-        Latitude
-        <input {...register(latitude, { valueAsNumber: true })} type="number" step="any" className="input mt-1 !py-2 text-sm" placeholder="Click map" />
+const LocationSearch = ({ prefix, label, search, searchResults, searchOpen, setSearch, setSearchOpen, setPlace, searching, errors, onSearch, register }) => {
+  const onSearchChange = (e) => {
+    const val = e.target.value;
+    setSearch(val);
+    onSearch(val);
+  };
+
+  return (
+    <div className="space-y-3">
+      <label className="block text-xs font-bold text-slate-600">
+        {label}
       </label>
-      <label className="text-[11px] font-semibold text-slate-500">
-        Longitude
-        <input {...register(longitude, { valueAsNumber: true })} type="number" step="any" className="input mt-1 !py-2 text-sm" placeholder="Click map" />
-      </label>
+      <div className="relative">
+        <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+          <Search size={16} />
+        </div>
+        <input
+          value={search}
+          onChange={onSearchChange}
+          onFocus={() => setSearchOpen(true)}
+          onBlur={() => setTimeout(() => setSearchOpen(false), 150)}
+          className="input pl-9 !rounded-xl !py-3"
+          placeholder={`Search ${label.toLowerCase()} by name...`}
+        />
+        {searchOpen && searchResults.length > 0 && (
+          <div className="absolute z-20 w-full max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg mt-1">
+            {searchResults.map((place) => (
+              <button
+                key={place.placeId}
+                onClick={() => setPlace(prefix, place)}
+                className="w-full text-left px-3 py-2.5 text-sm text-slate-700 hover:bg-forest-50 hover:text-forest-800 transition"
+              >
+                <div className="font-semibold text-slate-900">{place.displayName.split(',')[0]}</div>
+                <div className="text-[10px] text-slate-400 truncate">
+                  {place.displayName.split(',').slice(1).join(', ').trim()}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="text-[11px] font-semibold text-slate-500">
+          Latitude
+          <input {...register(`${prefix}Latitude`, { valueAsNumber: true })} type="number" step="any" className="input mt-1 !py-2 text-sm" placeholder={searching[prefix] ? 'Searching...' : 'Click map or search'} />
+        </label>
+        <label className="text-[11px] font-semibold text-slate-500">
+          Longitude
+          <input {...register(`${prefix}Longitude`, { valueAsNumber: true })} type="number" step="any" className="input mt-1 !py-2 text-sm" placeholder={searching[prefix] ? 'Searching...' : 'Click map or search'} />
+        </label>
+      </div>
+      {(errors[`${prefix}Latitude`] || errors[`${prefix}Longitude`]) && (
+        <p className="mt-2 text-xs font-medium text-red-600">
+          {errors[`${prefix}Latitude`]?.message || errors[`${prefix}Longitude`]?.message}
+        </p>
+      )}
     </div>
-    {(errors[latitude] || errors[longitude]) && (
-      <p className="mt-2 text-xs font-medium text-red-600">
-        {errors[latitude]?.message || errors[longitude]?.message}
-      </p>
-    )}
-  </div>
-);
+  );
+};
 
 export default function CreateTrip() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [target, setTarget] = useState('start');
+  const [startSearch, setStartSearch] = useState('');
+  const [destSearch, setDestSearch] = useState('');
+  const [startResults, setStartResults] = useState([]);
+  const [destResults, setDestResults] = useState([]);
+  const [startSearchOpen, setStartSearchOpen] = useState(false);
+  const [destSearchOpen, setDestSearchOpen] = useState(false);
+  const [searching, setSearching] = useState({ start: false, dest: false });
+
   const {
     register,
     handleSubmit,
@@ -73,12 +115,66 @@ export default function CreateTrip() {
 
   const start = { latitude: watch('startLatitude'), longitude: watch('startLongitude') };
   const destination = { latitude: watch('destLatitude'), longitude: watch('destLongitude') };
+
   const setMapPoint = (latitude, longitude) => {
     const prefix = target === 'start' ? 'start' : 'dest';
     setValue(`${prefix}Latitude`, Number(latitude.toFixed(6)), { shouldValidate: true, shouldDirty: true });
     setValue(`${prefix}Longitude`, Number(longitude.toFixed(6)), { shouldValidate: true, shouldDirty: true });
     if (target === 'start') setTarget('destination');
   };
+
+  const setPlace = (prefix, place) => {
+    setValue(`${prefix}Latitude`, Number(place.lat), { shouldValidate: true, shouldDirty: true });
+    setValue(`${prefix}Longitude`, Number(place.lon), { shouldValidate: true, shouldDirty: true });
+    if (prefix === 'start') {
+      setStartSearch(place.displayName);
+      setStartSearchOpen(false);
+      setTarget('destination');
+    } else {
+      setDestSearch(place.displayName);
+      setDestSearchOpen(false);
+    }
+  };
+
+  const debounce = (fn, ms) => {
+    let timer;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), ms);
+    };
+  };
+
+  const handleStartSearch = debounce(async (query) => {
+    if (!query || query.trim().length < 2) {
+      setStartResults([]);
+      return;
+    }
+    setSearching((s) => ({ ...s, start: true }));
+    try {
+      const { places } = await api.searchPlaces(query, 10);
+      setStartResults(places);
+    } catch {
+      setStartResults([]);
+    } finally {
+      setSearching((s) => ({ ...s, start: false }));
+    }
+  }, 300);
+
+  const handleDestSearch = debounce(async (query) => {
+    if (!query || query.trim().length < 2) {
+      setDestResults([]);
+      return;
+    }
+    setSearching((s) => ({ ...s, dest: true }));
+    try {
+      const { places } = await api.searchPlaces(query, 10);
+      setDestResults(places);
+    } catch {
+      setDestResults([]);
+    } finally {
+      setSearching((s) => ({ ...s, dest: false }));
+    }
+  }, 300);
 
   const onSubmit = async (data) => {
     setError('');
@@ -203,9 +299,35 @@ export default function CreateTrip() {
             </button>
           </div>
           <TripLocationPicker start={start} destination={destination} target={target} onPick={setMapPoint} />
-          <div className="mt-4 space-y-3">
-            <LocationFields label="Starting point" latitude="startLatitude" longitude="startLongitude" register={register} errors={errors} color="bg-forest-50 text-forest-700" />
-            <LocationFields label="Destination" latitude="destLatitude" longitude="destLongitude" register={register} errors={errors} color="bg-orange-50 text-orange-600" />
+          <div className="mt-4 space-y-4">
+            <LocationSearch
+              prefix="start"
+              label="Starting point"
+              search={startSearch}
+              searchResults={startResults}
+              searchOpen={startSearchOpen}
+              setSearch={setStartSearch}
+              setSearchOpen={setStartSearchOpen}
+              setPlace={(place) => setPlace('start', place)}
+              searching={searching}
+              errors={errors}
+              onSearch={handleStartSearch}
+              register={register}
+            />
+            <LocationSearch
+              prefix="dest"
+              label="Destination"
+              search={destSearch}
+              searchResults={destResults}
+              searchOpen={destSearchOpen}
+              setSearch={setDestSearch}
+              setSearchOpen={setDestSearchOpen}
+              setPlace={(place) => setPlace('dest', place)}
+              searching={searching}
+              errors={errors}
+              onSearch={handleDestSearch}
+              register={register}
+            />
           </div>
           <p className="mt-4 text-[11px] leading-5 text-slate-400">Coordinates are used to place the trip’s start and destination pins. Turn-by-turn directions are not generated.</p>
         </section>

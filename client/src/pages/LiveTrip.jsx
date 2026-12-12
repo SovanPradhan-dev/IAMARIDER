@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
-import { api } from '../lib/api';
+import { RefreshCw, Eye, EyeOff } from 'lucide-react';
+import { api, getSameDestinationRiders } from '../lib/api';
 import { connectSocket, getSocket } from '../lib/socket';
 import { joinTripRoom } from '../lib/tripSocket';
 import { useAuth } from '../hooks/useAuth';
@@ -31,6 +31,36 @@ export default function LiveTrip() {
   const [gpsError, setGpsError] = useState(null);
   const [connectionStatus, setConnectionStatus] = useState('connecting');
   const [myLocation, setMyLocation] = useState(null);
+  const [sameRouteRiders, setSameRouteRiders] = useState([]);
+  const [showSameRouteRiders, setShowSameRouteRiders] = useState(false);
+  const [sameRouteLoading, setSameRouteLoading] = useState(false);
+
+  const loadSameRouteRiders = async () => {
+    setSameRouteLoading(true);
+    try {
+      const data = await getSameDestinationRiders(20);
+      setSameRouteRiders(data.riders || []);
+    } catch (err) {
+      const msg = err.response?.data?.error || err.message || 'Failed to load same-route riders';
+      console.error('Same-route riders error:', err);
+      toast.error(msg);
+      setSameRouteRiders([]);
+    } finally {
+      setSameRouteLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSameRouteRiders();
+  }, [tripId]);
+
+  const handleToggleSameRouteRiders = async () => {
+    setShowSameRouteRiders((prev) => !prev);
+    if (!showSameRouteRiders && sameRouteRiders.length === 0) {
+      // Fetch when first turning on and no data yet
+      await loadSameRouteRiders();
+    }
+  };
 
   const handleLocation = useCallback(
     (loc) => {
@@ -298,7 +328,7 @@ export default function LiveTrip() {
           <div className="card h-[600px] flex flex-col">
             <div className="flex items-center justify-between p-4 border-b border-slate-200">
               <h3 className="font-semibold text-slate-900">Live map</h3>
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
                 <Button onClick={recenterMap} size="sm" variant="outline">Recenter</Button>
                 {isLeader && (
                   <Button
@@ -309,6 +339,35 @@ export default function LiveTrip() {
                     <RefreshCw size={13} /> Recompute route
                   </Button>
                 )}
+                <Button
+                  onClick={handleToggleSameRouteRiders}
+                  size="sm"
+                  variant={showSameRouteRiders ? 'primary' : 'outline'}
+                  disabled={sameRouteLoading}
+                >
+                  {sameRouteLoading ? (
+                    <>
+                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Loading…
+                    </>
+                  ) : showSameRouteRiders ? (
+                    <>
+                      <EyeOff size={13} /> Hide same-route riders
+                    </>
+                  ) : (
+                    <>
+                      <Eye size={13} /> Show same-route riders
+                    </>
+                  )}
+                  {sameRouteRiders.length > 0 && showSameRouteRiders && !sameRouteLoading && (
+                    <span className="ml-2 px-2 py-0.5 rounded-full bg-forest-100 text-forest-800 text-[10px] font-bold">
+                      {sameRouteRiders.length}
+                    </span>
+                  )}
+                </Button>
                 <Button
                   onClick={toggleSharing}
                   size="sm"
@@ -326,8 +385,14 @@ export default function LiveTrip() {
                 center={[trip.startLocation?.coordinates?.[1] ?? 22.5726, trip.startLocation?.coordinates?.[0] ?? 88.3639]}
                 fitToRiders
                 onMapReady={setMap}
+                sameRouteRiders={showSameRouteRiders ? sameRouteRiders : []}
               />
             </div>
+            {showSameRouteRiders && sameRouteRiders.length === 0 && !sameRouteLoading && (
+              <div className="p-3 rounded-md bg-amber-50 text-xs text-amber-700 border border-amber-100">
+                No riders on the same route found. Make sure you have an active trip with a route, and other riders have location sharing enabled.
+              </div>
+            )}
             {gpsError && (
               <div className="p-3 rounded-md bg-red-50 text-xs text-red-700 border border-red-100">
                 GPS: {gpsError}

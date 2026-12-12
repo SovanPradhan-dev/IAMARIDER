@@ -16,6 +16,9 @@ export const updateProfileSchema = z.object({
     checkpointArrivals: z.boolean(),
     safetyAlerts: z.boolean(),
   }).optional(),
+  visibilityPreferences: z.object({
+    shareWithSameDestinationRiders: z.boolean(),
+  }).optional(),
 });
 
 export const changePasswordSchema = z.object({

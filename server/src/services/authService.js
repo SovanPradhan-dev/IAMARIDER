@@ -119,7 +119,7 @@ export const changePassword = async (userId, { currentPassword, newPassword }) =
 };
 
 export const updateProfile = async (userId, data) => {
-  const allowed = ['name', 'avatarUrl', 'emergencyContact', 'notificationPreferences'];
+  const allowed = ['name', 'avatarUrl', 'emergencyContact', 'notificationPreferences', 'visibilityPreferences'];
   const updates = {};
   for (const key of allowed) {
     if (key !== 'emergencyContact' && data[key] !== undefined) updates[key] = data[key];
