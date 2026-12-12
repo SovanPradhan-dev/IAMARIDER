@@ -2,7 +2,10 @@ import {
   createTrip, listUserTrips, getTripById, joinTrip, leaveTrip,
   removeMember, updateTrip, startTrip, endTrip, cancelTrip,
   transferLeadership, listMembers, getLatestLocations, getLocationHistory, getHistorySummary,
+  computeTripRoute,
 } from '../services/tripService.js';
+import { Trip } from '../models/Trip.js';
+import { AppError } from '../middleware/errorHandler.js';
 import {
   emitTripEvent,
   notifyTripMembers,
@@ -155,4 +158,21 @@ export const getHistorySummaryHandler = async (req, res) => {
   const { tripId } = req.validatedParams;
   const summary = await getHistorySummary(tripId, req.user.userId);
   res.json(summary);
+};
+
+export const getRouteHandler = async (req, res) => {
+  const { tripId } = req.validatedParams;
+  const trip = await Trip.findById(tripId);
+  if (!trip) throw new AppError('Trip not found', 404);
+  res.json({ route: trip.route, distanceMeters: trip.routeDistanceMeters, durationSeconds: trip.routeDurationSeconds });
+};
+
+export const computeRouteHandler = async (req, res) => {
+  const { tripId } = req.validatedParams;
+  const trip = await computeTripRoute(tripId, req.user.userId);
+  res.json({
+    route: trip.route,
+    distanceMeters: trip.routeDistanceMeters,
+    durationSeconds: trip.routeDurationSeconds,
+  });
 };

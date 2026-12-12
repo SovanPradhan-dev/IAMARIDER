@@ -82,3 +82,16 @@ export const getTripAnalytics = async (tripId) => {
   const { data } = await api.get(`/trips/${tripId}/analytics`);
   return data;
 };
+
+/**
+ * Route (driving path) API helpers
+ */
+export const getTripRoute = async (tripId) => {
+  const { data } = await api.get(`/trips/${tripId}/route`);
+  return data;
+};
+
+export const computeTripRoute = async (tripId) => {
+  const { data } = await api.post(`/trips/${tripId}/route`);
+  return data;
+};

@@ -6,6 +6,7 @@ import {
   leaveTripHandler, updateTripHandler, removeMemberHandler, startTripHandler,
   endTripHandler, cancelTripHandler, transferLeadershipHandler, listMembersHandler,
   getLocationsHandler, getLocationHistoryHandler, getHistorySummaryHandler,
+  getRouteHandler, computeRouteHandler,
 } from '../controllers/tripController.js';
 import { authenticate } from '../middleware/auth.js';
 import { validateBody, validateParams, validateQuery } from '../middleware/validation.js';
@@ -51,5 +52,9 @@ router.post('/:tripId/locations', authenticate, validateParams(tripIdParamSchema
 router.delete('/:tripId/locations', authenticate, validateParams(tripIdParamSchema), catchAsync(stopSharingHandler));
 router.get('/:tripId/history', authenticate, validateParams(tripIdParamSchema), validateQuery(trackingQuerySchema), catchAsync(getLocationHistoryHandler));
 router.get('/:tripId/history/summary', authenticate, validateParams(tripIdParamSchema), validateQuery(trackingQuerySchema), catchAsync(getHistorySummaryHandler));
+
+// Route (driving path)
+router.get('/:tripId/route', authenticate, validateParams(tripIdParamSchema), catchAsync(getRouteHandler));
+router.post('/:tripId/route', authenticate, validateParams(tripIdParamSchema), catchAsync(computeRouteHandler));
 
 export default router;

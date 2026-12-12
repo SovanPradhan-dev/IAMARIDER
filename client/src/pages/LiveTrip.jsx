@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
 import { api } from '../lib/api';
 import { connectSocket, getSocket } from '../lib/socket';
 import { joinTripRoom } from '../lib/tripSocket';
@@ -24,6 +25,7 @@ export default function LiveTrip() {
   const [riders, setRiders] = useState([]);
   const [checkpoints, setCheckpoints] = useState([]);
   const [emergencies, setEmergencies] = useState([]);
+  const [route, setRoute] = useState(null);
   const [locationSharing, setLocationSharing] = useState(false);
   const [gpsPermission, setGpsPermission] = useState(null);
   const [gpsError, setGpsError] = useState(null);
@@ -59,16 +61,20 @@ export default function LiveTrip() {
   useEffect(() => {
     const load = async () => {
       try {
-        const [tRes, cRes, eRes, lRes] = await Promise.all([
+        const [tRes, cRes, eRes, lRes, rRes] = await Promise.allSettled([
           api.get(`/trips/${tripId}`),
           api.get(`/trips/${tripId}/checkpoints`),
           api.get(`/trips/${tripId}/emergencies`),
           api.get(`/trips/${tripId}/locations`),
+          api.get(`/trips/${tripId}/route`),
         ]);
-        setTrip(tRes.data.trip);
-        setCheckpoints(cRes.data.checkpoints || []);
-        setEmergencies(eRes.data.emergencies || []);
-        setRiders(lRes.data.locations || []);
+        if (tRes.status === 'fulfilled') setTrip(tRes.value.data.trip);
+        if (cRes.status === 'fulfilled') setCheckpoints(cRes.value.data.checkpoints || []);
+        if (eRes.status === 'fulfilled') setEmergencies(eRes.value.data.emergencies || []);
+        if (lRes.status === 'fulfilled') setRiders(lRes.value.data.locations || []);
+        if (rRes.status === 'fulfilled') {
+          setRoute(rRes.value.data.route || null);
+        }
       } catch (err) {
         toast.error(err.response?.data?.error || 'Failed to load trip');
       }
@@ -183,6 +189,31 @@ export default function LiveTrip() {
   };
 
   const isLeader = trip?.leaderId?._id === user?._id || trip?.leaderId === user?._id;
+
+  const formatDistance = (meters) => {
+    if (!meters) return '—';
+    const km = meters / 1000;
+    return km >= 1 ? `${km.toFixed(1)} km` : `${Math.round(meters)} m`;
+  };
+
+  const formatDuration = (seconds) => {
+    if (!seconds) return '—';
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  };
+
+  const recomputeRoute = async () => {
+    if (!isLeader) return;
+    try {
+      const { data } = await api.post(`/trips/${tripId}/route`);
+      setRoute(data.route || null);
+      toast.success('Route recomputed');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to recompute route');
+    }
+  };
+
   const recenterMap = () => {
     const coordinates = myLocation?.location?.coordinates;
     const center = coordinates
@@ -245,6 +276,16 @@ export default function LiveTrip() {
             {trip.status.toUpperCase()}
           </span>
         </div>
+        {route && (
+          <div className="flex items-center gap-3 text-xs text-slate-600">
+            <span className="flex items-center gap-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
+              {formatDistance(route.distanceMeters || 0)}
+            </span>
+            <span className="text-slate-300">•</span>
+            <span>~{formatDuration(route.durationSeconds || 0)}</span>
+          </div>
+        )}
         <div className="flex items-center gap-3">
           <span className={`w-2.5 h-2.5 rounded-full ${connectionStatus === 'connected' ? 'bg-green-500' : 'bg-slate-400'}`}></span>
           <span className="text-xs text-slate-600">{connectionStatus}</span>
@@ -259,6 +300,15 @@ export default function LiveTrip() {
               <h3 className="font-semibold text-slate-900">Live map</h3>
               <div className="flex gap-2">
                 <Button onClick={recenterMap} size="sm" variant="outline">Recenter</Button>
+                {isLeader && (
+                  <Button
+                    onClick={recomputeRoute}
+                    size="sm"
+                    variant="outline"
+                  >
+                    <RefreshCw size={13} /> Recompute route
+                  </Button>
+                )}
                 <Button
                   onClick={toggleSharing}
                   size="sm"
@@ -272,12 +322,7 @@ export default function LiveTrip() {
               <LiveMap
                 riders={riders}
                 checkpoints={checkpoints}
-                route={{
-                  coordinates: [
-                    trip.startLocation?.coordinates || [88.3639, 22.5726],
-                    trip.destination?.coordinates || [87.5115, 22.2503],
-                  ],
-                }}
+                route={route}
                 center={[trip.startLocation?.coordinates?.[1] ?? 22.5726, trip.startLocation?.coordinates?.[0] ?? 88.3639]}
                 fitToRiders
                 onMapReady={setMap}

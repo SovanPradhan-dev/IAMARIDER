@@ -8,6 +8,14 @@ const pointSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const lineStringSchema = new mongoose.Schema(
+  {
+    type: { type: String, enum: ['LineString'], default: 'LineString', required: true },
+    coordinates: { type: [[Number]], required: true, validate: (v) => v.length >= 2 },
+  },
+  { _id: false }
+);
+
 const tripSchema = new mongoose.Schema(
   {
     tripCode: { type: String, required: true, unique: true, trim: true, uppercase: true },
@@ -17,6 +25,9 @@ const tripSchema = new mongoose.Schema(
     leaderId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     startLocation: { type: pointSchema },
     destination: { type: pointSchema },
+    route: { type: lineStringSchema },
+    routeDistanceMeters: { type: Number },
+    routeDurationSeconds: { type: Number },
     plannedDepartureAt: { type: Date },
     status: {
       type: String,

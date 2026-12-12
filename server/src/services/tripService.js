@@ -11,6 +11,7 @@ import { AppError } from '../middleware/errorHandler.js';
 import { logger } from '../config/logger.js';
 import { withTransaction } from '../utils/transaction.js';
 import { randomInt } from 'node:crypto';
+import { computeDrivingRoute } from '../services/routeService.js';
 
 const generateTripCode = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -62,8 +63,63 @@ export const createTrip = async ({ creatorId, ...data }) => {
     createdTrip = trip;
   });
 
+  // Compute the driving route after the trip is persisted.
+  // Route computation failure must not prevent trip creation.
+  let route;
+  try {
+    route = await computeDrivingRoute(
+      data.startLongitude,
+      data.startLatitude,
+      data.destLongitude,
+      data.destLatitude
+    );
+    await Trip.findByIdAndUpdate(createdTrip._id, {
+      $set: {
+        route: {
+          type: 'LineString',
+          coordinates: route.coordinates,
+        },
+        routeDistanceMeters: route.distanceMeters,
+        routeDurationSeconds: route.durationSeconds,
+      },
+    });
+    logger.info('route computed', { tripId: createdTrip._id, distanceMeters: route.distanceMeters });
+  } catch (err) {
+    logger.warn('route computation failed; trip created without route', {
+      tripId: createdTrip._id,
+      error: err.message,
+    });
+  }
+
   logger.info('trip created', { tripId: createdTrip._id, tripCode, creatorId });
   return await Trip.findById(createdTrip._id);
+};
+
+/**
+ * (Re)compute and store the driving route for an existing trip. Leader only.
+ */
+export const computeTripRoute = async (tripId, actorId) => {
+  const trip = await Trip.findById(tripId);
+  if (!trip) throw new AppError('Trip not found', 404);
+  if (!trip.isLeader(actorId)) throw new AppError('Only the trip leader can recompute the route', 403);
+  if (!trip.startLocation || !trip.destination) {
+    throw new AppError('Trip has no start or destination', 400);
+  }
+
+  const route = await computeDrivingRoute(
+    trip.startLocation.coordinates[0],
+    trip.startLocation.coordinates[1],
+    trip.destination.coordinates[0],
+    trip.destination.coordinates[1]
+  );
+
+  trip.route = { type: 'LineString', coordinates: route.coordinates };
+  trip.routeDistanceMeters = route.distanceMeters;
+  trip.routeDurationSeconds = route.durationSeconds;
+  await trip.save();
+
+  logger.info('route recomputed', { tripId, actorId, distanceMeters: route.distanceMeters });
+  return trip;
 };
 
 /**

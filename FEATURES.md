@@ -74,7 +74,41 @@ Full dark/light theme toggle with `localStorage` persistence and system preferen
 
 ---
 
-## 4. Bug Fix: "Refresh token required" on login
+## 4. Proper Driving Route (not a straight line)
+
+The map now draws a real driving path that follows roads instead of a straight line from start to destination.
+
+### Server (new files)
+| File | Purpose |
+|------|---------|
+| `server/src/services/routeService.js` | Calls OSRM (Open Source Routing Machine) to compute driving directions between two points |
+| `server/src/models/Trip.js` | Added `route` (GeoJSON LineString), `routeDistanceMeters`, `routeDurationSeconds` fields |
+
+### Server (modified)
+| File | Change |
+|------|--------|
+| `server/src/services/tripService.js` | `createTrip()` auto-computes and stores the route; new `computeTripRoute()` for leader-initiated recompute |
+| `server/src/controllers/tripController.js` | Added `getRouteHandler`, `computeRouteHandler` |
+| `server/src/routes/trips.js` | Added `GET /:tripId/route` and `POST /:tripId/route` |
+
+### Client (modified)
+| File | Change |
+|------|--------|
+| `client/src/lib/api.js` | Added `getTripRoute()`, `computeTripRoute()` |
+| `client/src/pages/LiveTrip.jsx` | Fetches route from API, displays distance/duration, leader can recompute route |
+| `client/src/components/map/LiveMap.jsx` | Already supported Polyline route rendering (no change needed) |
+
+### How it works
+1. Trip creation calls OSRM `route/v1/driving` with start/destination coordinates
+2. OSRM returns a polyline of coordinates that follow actual roads
+3. The route is stored on the Trip document and sent to the client
+4. `LiveMap` renders it as a `Polyline` (converting GeoJSON `[lon, lat]` to Leaflet `[lat, lon]`)
+
+OSRM is free, requires no API key, and works with OpenStreetMap. For production traffic, self-host OSRM via `OSRM_BASE_URL` env var.
+
+---
+
+## 5. Bug Fix: "Refresh token required" on login
 
 **File:** `client/src/lib/api.js`
 
