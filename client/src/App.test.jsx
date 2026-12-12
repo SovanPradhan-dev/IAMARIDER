@@ -9,6 +9,10 @@ import { authStore } from './store/authStore';
 vi.mock('./components/layout/NotificationBell.jsx', () => ({
   default: () => null,
 }));
+vi.mock('./lib/theme.jsx', () => ({
+  ThemeProvider: ({ children }) => children,
+  useTheme: () => ({ theme: 'light', toggleTheme: () => {} }),
+}));
 
 describe('application navigation', () => {
   let rejectSession;

@@ -6,6 +6,7 @@ import {
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import NotificationBell from './NotificationBell.jsx';
+import ThemeToggle from '../common/ThemeToggle.jsx';
 
 const primaryLinks = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -21,6 +22,7 @@ const tripLinks = [
   { suffix: '/checkpoints', label: 'Checkpoints', icon: MapPinned },
   { suffix: '/emergencies', label: 'Safety alerts', icon: ShieldAlert },
   { suffix: '/history', label: 'Trip history', icon: Compass },
+  { suffix: '/analytics', label: 'Analytics', icon: Activity },
 ];
 
 const routeNames = [
@@ -34,6 +36,7 @@ const routeNames = [
   [/\/emergencies$/, 'Safety alerts'],
   [/\/history$/, 'Trip history'],
   [/^\/trips\/[^/]+$/, 'Trip overview'],
+  [/analytics$/, 'Trip analytics'],
   [/^\/profile$/, 'Profile settings'],
 ];
 
@@ -123,6 +126,7 @@ export default function Layout({ children }) {
               <Link to="/register" className="rounded-xl bg-forest-700 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-forest-900/15 transition hover:bg-forest-800">
                 Get started
               </Link>
+              <ThemeToggle />
             </div>
           </div>
         </header>
@@ -216,6 +220,7 @@ export default function Layout({ children }) {
             </div>
             <div className="flex items-center gap-3">
               <NotificationBell isAuthenticated={isAuthenticated} accessToken={accessToken} />
+              <ThemeToggle />
               <Link to="/trips/create" className="hidden items-center gap-2 rounded-xl bg-forest-700 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-forest-900/10 transition hover:-translate-y-0.5 hover:bg-forest-800 sm:inline-flex">
                 <Plus size={15} /> Plan a trip
               </Link>

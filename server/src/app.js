@@ -9,6 +9,8 @@ import { isAllowedClientOrigin } from './config/clientOrigins.js';
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
 import tripRoutes from './routes/trips.js';
+import invitationRoutes from './routes/invitations.js';
+import analyticsRoutes from './routes/analytics.js';
 import messageRoutes from './routes/messages.js';
 import checkpointRoutes from './routes/checkpoints.js';
 import emergencyRoutes from './routes/emergencies.js';
@@ -51,6 +53,8 @@ export const createApp = () => {
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/users', userRoutes);
   app.use('/api/v1/trips', tripRoutes);
+  app.use('/api/v1/trips', invitationRoutes);
+  app.use('/api/v1/trips', analyticsRoutes);
   app.use('/api/v1/trips', messageRoutes);
   app.use('/api/v1/trips', checkpointRoutes);
   app.use('/api/v1/trips', emergencyRoutes);

@@ -18,6 +18,7 @@ const TripChat = lazy(() => import('./pages/TripChat.jsx'));
 const Checkpoints = lazy(() => import('./pages/Checkpoints.jsx'));
 const Emergencies = lazy(() => import('./pages/Emergencies.jsx'));
 const TripHistory = lazy(() => import('./pages/TripHistory.jsx'));
+const TripAnalytics = lazy(() => import('./pages/TripAnalytics.jsx'));
 const ProfileSettings = lazy(() => import('./pages/ProfileSettings.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
@@ -80,6 +81,7 @@ export default function App() {
             <Route path="trips/:tripId/checkpoints" element={<Private element={<Checkpoints />} />} />
             <Route path="trips/:tripId/emergencies" element={<Private element={<Emergencies />} />} />
             <Route path="trips/:tripId/history" element={<Private element={<TripHistory />} />} />
+            <Route path="trips/:tripId/analytics" element={<Private element={<TripAnalytics />} />} />
             <Route path="profile" element={<Private element={<ProfileSettings />} />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

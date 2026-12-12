@@ -46,3 +46,39 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+/**
+ * Invitation API helpers
+ */
+export const inviteMember = async (tripId, email) => {
+  const { data } = await api.post(`/trips/${tripId}/invite`, { email });
+  return data;
+};
+
+export const listTripInvitations = async (tripId) => {
+  const { data } = await api.get(`/trips/${tripId}/invitations`);
+  return data;
+};
+
+export const revokeInvitation = async (tripId, invitationId) => {
+  const { data } = await api.delete(`/trips/${tripId}/invitations/${invitationId}`);
+  return data;
+};
+
+export const acceptInvitation = async (token) => {
+  const { data } = await api.post(`/trips/invitations/${token}/accept`);
+  return data;
+};
+
+export const getPublicInvitation = async (token) => {
+  const { data } = await api.get(`/trips/invitations/${token}`);
+  return data;
+};
+
+/**
+ * Analytics API helpers
+ */
+export const getTripAnalytics = async (tripId) => {
+  const { data } = await api.get(`/trips/${tripId}/analytics`);
+  return data;
+};

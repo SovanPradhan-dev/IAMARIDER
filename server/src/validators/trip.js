@@ -45,3 +45,16 @@ export const memberUserIdParamSchema = z.object({
   tripId: tripIdParamSchema.shape.tripId,
   userId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid user ID'),
 });
+
+export const inviteSchema = z.object({
+  email: z.string().trim().email('Invalid email address').toLowerCase(),
+});
+
+export const invitationParamSchema = z.object({
+  tripId: tripIdParamSchema.shape.tripId,
+  invitationId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid invitation ID'),
+});
+
+export const invitationTokenParamSchema = z.object({
+  token: z.string().min(1, 'Invitation token is required'),
+});
