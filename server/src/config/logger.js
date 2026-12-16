@@ -18,7 +18,7 @@ const redact = (obj) => {
     } else {
       out[k] = v;
     }
-  }
+  } 
   return out;
 };
 

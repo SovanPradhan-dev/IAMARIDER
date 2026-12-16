@@ -66,19 +66,19 @@
     @apply btn bg-forest-600 text-white focus:ring-forest-600 hover:bg-forest-700;
   }
   .btn-outline {
-    @apply btn border border-slate-300 bg-white text-slate-700 focus:ring-forest-600 hover:bg-slate-50;
+    @apply btn border border-slate-300 bg-white text-slate-700 focus:ring-forest-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700;
   }
   .btn-danger {
     @apply btn bg-red-600 text-white focus:ring-red-600 hover:bg-red-700;
   }
   .btn-ghost {
-    @apply btn bg-transparent text-slate-600 focus:ring-slate-400 hover:bg-slate-100;
+    @apply btn bg-transparent text-slate-600 focus:ring-slate-400 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800;
   }
   .input {
-    @apply block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-forest-600 focus:border-transparent transition-all;
+    @apply block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-forest-600 focus:border-transparent transition-all dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500;
   }
   .card {
-    @apply rounded-xl border border-slate-200 bg-white shadow-sm p-5;
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm p-5 dark:border-slate-700 dark:bg-slate-800;
   }
 }
 
